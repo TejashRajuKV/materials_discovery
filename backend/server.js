@@ -10,6 +10,7 @@ import searchRoutes from './routes/searchRoutes.js';
 import discoveryRoutes from './routes/discoveryRoutes.js';
 import experimentRoutes from './routes/experimentRoutes.js';
 import materialRoutes from './routes/materialRoutes.js';
+import researchRoutes from './routes/researchRoutes.js';
 import predictionRoutes from './routes/predictionRoutes.js';
 import { failStaleJobs } from './services/discoveryService.js';
 import { defaultMl } from './services/pythonService.js';
@@ -29,6 +30,7 @@ export function createApp({ db, ml = defaultMl }) {
   app.use('/api/data', dataRoutes());
   app.use('/api/searches', searchRoutes(db, ml));
   app.use('/api', experimentRoutes(db));
+  app.use('/api', researchRoutes(db, ml));
 
   app.use(notFound);
   app.use(errorHandler);

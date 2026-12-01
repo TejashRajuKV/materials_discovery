@@ -45,8 +45,6 @@ function geometry(structure) {
 
 export default function StructureViewer({ materialId }) {
   const [state, setState] = useState({ loading: true, data: null, error: null });
-  const [angles, setAngles] = useState({ yaw: 0.6, pitch: -0.4 });
-  const drag = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,10 +55,15 @@ export default function StructureViewer({ materialId }) {
     return () => controller.abort();
   }, [materialId]);
 
-  const geo = useMemo(() => (state.data ? geometry(state.data) : null), [state.data]);
   if (state.loading) return <Spinner label="Loading structure…" />;
   if (state.error) return <p className="muted">{state.error.message}</p>;
-  if (!geo) return null;
+  return state.data && <CrystalCell structure={state.data} />;
+}
+
+export function CrystalCell({ structure, hypothetical = false }) {
+  const [angles, setAngles] = useState({ yaw: 0.6, pitch: -0.4 });
+  const drag = useRef(null);
+  const geo = useMemo(() => geometry(structure), [structure]);
 
   const px = (p) => (SIZE / 2) + (p[0] / geo.scale) * (SIZE * 0.4);
   const py = (p) => (SIZE / 2) - (p[1] / geo.scale) * (SIZE * 0.4);
@@ -84,7 +87,7 @@ export default function StructureViewer({ materialId }) {
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         width="100%"
         role="img"
-        aria-label={`Crystal structure of ${state.data.formula}, drag to rotate`}
+        aria-label={`Crystal structure of ${structure.formula}, drag to rotate`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -102,7 +105,7 @@ export default function StructureViewer({ materialId }) {
         ))}
       </svg>
       <figcaption className="muted small">
-        {state.data.elements.length} atoms in the unit cell (JARVIS {state.data.jid}). Drag to rotate; the cell
+        {structure.elements.length} atoms in the unit cell ({hypothetical ? "template" : "JARVIS"} {structure.jid}). Drag to rotate; the cell
         is shown without periodic images.
       </figcaption>
     </figure>
