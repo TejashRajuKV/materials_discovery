@@ -84,6 +84,7 @@ def main(argv=None):
     tp = sub.add_parser("train-property")
     tp.add_argument("--property", required=True, choices=["formation_energy", "bulk_modulus"])
     sub.add_parser("export")
+    sub.add_parser("train-stability")
     p = sub.add_parser("predict")
     p.add_argument("--formulas", nargs="*", default=[])
     p.add_argument("--property", default="band_gap", choices=["band_gap", "formation_energy", "bulk_modulus"])
@@ -118,6 +119,9 @@ def main(argv=None):
             meta = train_property(args.property)
             result = {"property": args.property, "best_model": meta["best_model"], "version": meta["version"],
                       "test_mae": meta["results"][meta["best_model"]]["test"]["mae"]}
+        elif args.command == "train-stability":
+            from ml.discovery.stability_model import train_stability
+            result = train_stability()
         elif args.command == "predict":
             payload = _read_stdin() if args.stdin else {}
             formulas = payload.get("formulas", []) if args.stdin else args.formulas

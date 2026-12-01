@@ -6,7 +6,7 @@ const initial = {
   min: '1.0', max: '3.0', target: '2.0', maxUncertainty: '0.5', maxEhull: '', include: '', exclude: '', maxElements: '3',
   dimensionality: '', crystalSystem: '',
   feMin: '', feMax: '', bmMin: '', bmMax: '',
-  wGap: '', wUnc: '', rankProperty: '',
+  wGap: '', wUnc: '', rankProperty: '', estimateStability: false,
 };
 
 const presets = {
@@ -25,6 +25,7 @@ export const buildSpec = (f) => ({
   exclude_elements: parseElements(f.exclude),
   max_elements: f.maxElements,
   max_ehull: f.maxEhull,
+  estimate_stability: f.estimateStability,
   dimensionality: parseList(f.dimensionality),
   crystal_system: parseList(f.crystalSystem),
   formation_energy: { min: f.feMin, max: f.feMax },
@@ -86,10 +87,14 @@ export default function RequirementsForm({ onSubmit, onSave, busy }) {
       </fieldset>
       <fieldset>
         <legend>Constraints</legend>
+        <label><input type="checkbox" checked={f.estimateStability}
+          onChange={(event) => setF((prev) => ({ ...prev, estimateStability: event.target.checked }))} />
+          Estimate stability for generated candidates
+        </label>
         <div className="row">
           {num('Max prediction uncertainty (eV)', 'maxUncertainty')}
           {num('Max energy above hull (eV/atom)', 'maxEhull',
-            'stability; blank = no limit. Generated candidates have no stability data, so they are excluded when set', '0.005')}
+            'Blank = no limit. Generated candidates must have a stability estimate whose interval upper bound meets the limit.', '0.005')}
           <label>Max number of elements
             <input type="number" min="1" max="6" value={f.maxElements} onChange={set('maxElements')} />
           </label>

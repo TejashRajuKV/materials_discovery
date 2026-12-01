@@ -5,7 +5,7 @@ spec = {
   "max_uncertainty": 0.5,
   "include_elements": ["O"], "exclude_elements": ["Pb"],
   "max_elements": 3,
-  "max_ehull": 0.05,   # eV/atom above the convex hull; unknown for generated candidates (fails)
+  "max_ehull": 0.05,   # eV/atom above the convex hull; use the upper bound for estimates
   "formation_energy": {"max": 0.0},       # eV/atom; known = recorded, generated = predicted
   "bulk_modulus": {"min": 100},           # GPa
   "dimensionality": ["3D-bulk"],          # known materials only; generated candidates fail

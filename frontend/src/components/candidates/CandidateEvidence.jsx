@@ -5,6 +5,7 @@ const properties = { formation_energy: ['Formation energy', 'eV/atom'], bulk_mod
 export default function CandidateEvidence({ candidate, modelVersion }) {
   const evidence = candidate.evidence ?? {};
   const generated = candidate.origin === 'generated';
+  const stability = evidence.stability_estimate;
   const chemistry = evidence.chemistry;
   return (
     <section>
@@ -18,7 +19,9 @@ export default function CandidateEvidence({ candidate, modelVersion }) {
           {evidence.interval_low != null && ` · ${Math.round(evidence.interval_level * 100)}% prediction interval ${fmt(evidence.interval_low)}–${fmt(evidence.interval_high)} eV`}
         </dd>
         <dt>Energy above hull</dt>
-        <dd>{evidence.ehull != null ? `${fmt(evidence.ehull, 3)} eV/atom · database DFT · ${evidence.stability_id ?? 'JARVIS'}` : 'Pending assessment'}
+        <dd>{stability
+          ? `${fmt(stability.value, 3)} eV/atom · ML estimate · ${Math.round(stability.level * 100)}% interval ${fmt(stability.lower, 3)}–${fmt(stability.upper, 3)} eV/atom · ${Math.round(stability.held_out_coverage * 100)}% coverage on held-out chemical systems`
+          : evidence.ehull != null ? `${fmt(evidence.ehull, 3)} eV/atom · database DFT · ${evidence.stability_id ?? 'JARVIS'}` : 'Pending assessment'}
         </dd>
         {Object.entries(candidate.properties ?? {}).map(([name, entry]) => {
           const [label, unit] = properties[name] ?? [name, ''];

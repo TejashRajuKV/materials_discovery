@@ -53,11 +53,20 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
         records = {p: load_property_records(p, with_source=True) for p in RANGE_PROPERTIES}
         pool += _known_as_predictions(known_df, known, records)
     n_generated = 0
+    stability_estimated = 0
     if generate:
         novel = generate_by_substitution(known_df["formula"].tolist(), limit=max_generated)
         preds = predict_many(novel, bundle)
         for p in preds:
             p["origin"] = "generated"
+        if spec["max_ehull"] is not None or spec.get("estimate_stability") is True:
+            from ml.discovery.stability_model import estimate_stability
+            valid = [p for p in preds if "error" not in p]
+            for p, estimate in zip(valid, estimate_stability([p["formula"] for p in valid])):
+                if estimate:
+                    stability_estimated += 1
+                    p["stability_estimate"] = estimate
+                    p["ehull"] = estimate["upper"]
         for prop in props:
             # Same order as `novel`, so position i of each result belongs to preds[i].
             for p, q in zip(preds, predict_property_many(prop, novel)):
@@ -91,7 +100,7 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
             if baseline_ranks:
                 evidence["two_objective_rank"] = baseline_ranks[c["formula"]]
             evidence.update({k: c[k] for k in ("model", "model_version", "interval_low", "interval_high",
-                                              "interval_level", "ehull", "objectives") if k in c})
+                                              "interval_level", "ehull", "stability_estimate", "objectives") if k in c})
             if index < explain_top or origin == "generated":
                 explanation = explain(c["formula"], bundle, distance_reference=distance_reference)
                 if index < explain_top:
@@ -104,6 +113,7 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
         stats[f"{origin}_kept"] = len(ranked)
         stats[f"{origin}_pareto_front_size"] = sum(1 for c in ranked if c["pareto_rank"] == 0)
 
-    stats.update({"known_considered": int(len(known_df)) if include_known else 0, "generated_considered": n_generated})
+    stats.update({"known_considered": int(len(known_df)) if include_known else 0, "generated_considered": n_generated,
+                  "stability_estimated": stability_estimated})
     save_cache()
     return {"spec": spec, "stats": stats, "model_version": bundle["metadata"]["version"], **result}

@@ -33,6 +33,11 @@ export default function Candidates() {
         {' '}{s.failed_validation} failed validation. Model {job.model_version}.
       </p>
 
+      {(job.spec?.estimate_stability || job.spec?.max_ehull != null) && s.generated_considered > 0 && (
+        <p className="muted">{s.stability_estimated
+          ? `Estimated hull energy for ${s.stability_estimated} generated candidates. The stability filter uses the upper prediction bound.`
+          : 'No generated candidates could be assessed for stability. Train the stability model to enable estimates.'}</p>
+      )}
       <ConstraintDiagnostics stats={s} />
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'novel_candidates'} onClick={() => setTab('novel_candidates')}>
