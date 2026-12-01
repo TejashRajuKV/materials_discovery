@@ -53,6 +53,23 @@ top candidates.
 > `python scripts/data/to_csv.py dft_3d.json`. The synthetic placeholder is still available with
 > `python ml/main.py preprocess --dataset synthetic`.
 
+## Discovery and validation
+
+Use an application preset on the Discovery page or enter your own constraints. Open a candidate to
+inspect its evidence, generate a crystal prototype when a template is available, or add it to the
+validation queue. Known materials have a polymorph comparison on their detail page. The Experiments
+page runs a fixed-split top-10 shortlist benchmark using a separately fitted reference forest.
+
+Train the optional composition-only stability model on the prepared JARVIS table:
+
+```powershell
+node scripts/run-python.js ml/main.py train-stability
+```
+
+Generated candidates can then be screened using the upper bound of the estimated hull-energy interval.
+The estimate targets the lowest recorded hull energy per formula. Prototype CIFs contain unrelaxed
+geometry and need structure-specific validation.
+
 ## Documentation
 
 - `docs/architecture/` — system, backend, ML, and database design

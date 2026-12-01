@@ -84,9 +84,8 @@ def main(argv=None):
     tp = sub.add_parser("train-property")
     tp.add_argument("--property", required=True, choices=["formation_energy", "bulk_modulus"])
     sub.add_parser("export")
-    sub.add_parser("train-stability")
-    sub.add_parser("polymorphs")
-    sub.add_parser("prototypes")
+    for command in ("train-stability", "shortlist-benchmark", "prototypes", "polymorphs"):
+        sub.add_parser(command)
     p = sub.add_parser("predict")
     p.add_argument("--formulas", nargs="*", default=[])
     p.add_argument("--property", default="band_gap", choices=["band_gap", "formation_energy", "bulk_modulus"])
@@ -124,6 +123,9 @@ def main(argv=None):
         elif args.command == "train-stability":
             from ml.discovery.stability_model import train_stability
             result = train_stability()
+        elif args.command == "shortlist-benchmark":
+            from ml.evaluation.shortlist import shortlist_benchmark
+            result = shortlist_benchmark()
         elif args.command in ("prototypes", "polymorphs"):
             from ml.discovery.crystal_candidates import polymorphs, prototypes
             payload = _read_stdin()

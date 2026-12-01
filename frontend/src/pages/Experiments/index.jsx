@@ -1,6 +1,7 @@
 import { ErrorMessage, Spinner } from '../../components/common/Feedback.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { listExperiments } from '../../services/predictionService.js';
+import ShortlistBenchmark from '../../components/discovery/ShortlistBenchmark.jsx';
 import { fmt } from '../../utils/format.js';
 
 export default function Experiments() {
@@ -8,6 +9,7 @@ export default function Experiments() {
   return (
     <>
       <h1>Experiments</h1>
+      <ShortlistBenchmark />
       {loading && <Spinner />}
       <ErrorMessage error={error} />
       {data?.length === 0 && <p className="muted">No experiments recorded.</p>}

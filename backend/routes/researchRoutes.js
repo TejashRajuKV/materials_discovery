@@ -13,6 +13,11 @@ function identifier(value) {
 export default function researchRoutes(db, ml) {
   const router = Router();
   const research = ml.research ?? runMl;
+  let benchmark;
+  router.get('/shortlist-benchmark', async (req, res) => {
+    benchmark ??= research(['shortlist-benchmark']).catch((error) => { benchmark = null; throw error; });
+    res.json(await benchmark);
+  });
   router.get('/materials/:id/polymorphs', async (req, res) => {
     const { formula } = getMaterial(db, identifier(req.params.id));
     res.json(await research(['polymorphs'], { formula }));
