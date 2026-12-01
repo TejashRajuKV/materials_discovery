@@ -30,10 +30,11 @@ export default function CandidateDetail({ candidate, modelVersion }) {
           <ul>{explanation.top_features.map((f) => (
             <li key={f.feature}><code>{f.feature}</code> = {fmt(f.value, 3)} (z = {f.z_score}, importance {fmt(f.importance, 3)})</li>
           ))}</ul>
-          <p className="muted">Most similar known materials:</p>
+          {candidate.origin === 'known' && <><p className="muted">Most similar known materials:</p>
           <ul>{explanation.similar_known_materials.map((m) => (
             <li key={m.formula}>{prettyFormula(m.formula)} — {fmt(m.band_gap)} eV (distance {m.distance})</li>
           ))}</ul>
+          </>}
           <p className="muted small">{explanation.disclaimer}</p>
         </>
       ) : <p className="muted small">Explanations are generated for the top-ranked candidates only.</p>}

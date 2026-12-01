@@ -5,6 +5,7 @@ const properties = { formation_energy: ['Formation energy', 'eV/atom'], bulk_mod
 export default function CandidateEvidence({ candidate, modelVersion }) {
   const evidence = candidate.evidence ?? {};
   const generated = candidate.origin === 'generated';
+  const chemistry = evidence.chemistry;
   return (
     <section>
       <h4>Candidate evidence</h4>
@@ -35,6 +36,14 @@ export default function CandidateEvidence({ candidate, modelVersion }) {
           {evidence.objectives && ` · ${fmt(evidence.objectives.gap_distance)} eV from the target · ${fmt(candidate.uncertainty)} eV model spread`}
         </dd>
       </dl>
+      {chemistry && <>
+        <h4>Training chemistry</h4>
+        {chemistry.unfamiliar_chemistry && <p><strong>Unfamiliar chemistry.</strong> {chemistry.distant_from_training
+          ? 'This composition is farther from its closest neighbors than most sampled training entries.'
+          : 'The closest training entries use different sets of elements.'}</p>}
+        <p className="muted">Mean standardized feature distance {fmt(chemistry.mean_neighbor_distance, 3)}{chemistry.distance_reference != null && ` · training 95th percentile ${fmt(chemistry.distance_reference, 3)}`}.</p>
+        <ul>{chemistry.similar_known_materials.map((row) => <li key={row.formula}>{row.formula} · distance {fmt(row.distance, 3)}</li>)}</ul>
+      </>}
     </section>
   );
 }

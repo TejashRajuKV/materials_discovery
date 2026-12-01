@@ -6,7 +6,7 @@ from ml.discovery.candidate_filter import filter_candidates
 from ml.discovery.candidate_generation import generate_by_substitution
 from ml.discovery.charge_balance import save_cache
 from ml.discovery.known_lookup import load_known_lookup, load_property_records
-from ml.explainability.prediction_explanation import explain
+from ml.explainability.prediction_explanation import explain, neighbor_distance_reference
 from ml.optimization.constraints import RANGE_PROPERTIES, evaluate_constraints, normalize_spec
 from ml.optimization.multi_objective import rank_candidates
 from ml.prediction.predict import load_bundle, predict_many
@@ -80,13 +80,20 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
         candidates = [c for c in kept if c["origin"] == origin]
         ranked = rank_candidates(candidates, spec, weights=spec.get("weights"))
         top = ranked[:top_k]
+        distance_reference = neighbor_distance_reference(bundle) if origin == "generated" and top else None
         for index, c in enumerate(top):
             c["validation"] = validate_candidate(c, evaluate_constraints(c, spec))
             evidence = c.setdefault("evidence", {})
             evidence.update({k: c[k] for k in ("model", "model_version", "interval_low", "interval_high",
                                               "interval_level", "ehull", "objectives") if k in c})
-            if index < explain_top:
-                c["explanation"] = explain(c["formula"], bundle)
+            if index < explain_top or origin == "generated":
+                explanation = explain(c["formula"], bundle, distance_reference=distance_reference)
+                if index < explain_top:
+                    c["explanation"] = explanation
+                if origin == "generated":
+                    evidence["chemistry"] = {k: explanation[k] for k in
+                        ("similar_known_materials", "mean_neighbor_distance", "unfamiliar_chemistry",
+                         "distant_from_training", "distance_reference")}
         result[key] = top
         stats[f"{origin}_kept"] = len(ranked)
         stats[f"{origin}_pareto_front_size"] = sum(1 for c in ranked if c["pareto_rank"] == 0)
