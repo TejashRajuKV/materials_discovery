@@ -22,14 +22,22 @@ def load_known_lookup(path=DATA_PROCESSED / STABILITY_FILE):
             "dimensionality": row.dimensionality or None,
             "crystal_system": crystal_system(row.spg_number),
         }
+        if getattr(row, "jid", None):
+            lookup[row.formula]["jid"] = row.jid
     return lookup
 
 
-def load_property_records(prop, directory=DATA_PROCESSED / "properties"):
+def load_property_records(prop, directory=DATA_PROCESSED / "properties", *, with_source=False):
     """formula -> recorded value of a non-band-gap property (most stable JARVIS entry). Empty when the
     property table has not been built."""
     path = directory / f"{prop}.csv"
     if not path.exists():
         return {}
     table = pd.read_csv(path, dtype={"formula": str})
+    if with_source:
+        return {
+            row.formula: {"value": float(row.value), "uncertainty": 0.0, "source": "recorded",
+                          "source_id": getattr(row, "jid", None)}
+            for row in table.itertuples(index=False)
+        }
     return dict(zip(table["formula"], table["value"].astype(float)))

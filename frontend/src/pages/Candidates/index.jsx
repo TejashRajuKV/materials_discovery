@@ -49,7 +49,7 @@ export default function Candidates() {
       <TradeoffChart candidates={list} selectedId={open?.id} onSelect={setOpen} />
       <div className="split">
         <CandidateTable candidates={list} selected={selected} onToggle={toggle} onOpen={setOpen} openId={open?.id} />
-        <CandidateDetail candidate={open} />
+        <CandidateDetail key={open?.id} candidate={open} modelVersion={job.model_version} />
       </div>
       <button disabled={selected.length < 2} onClick={() => navigate(`/compare?ids=${selected.join(',')}`)}>
         Compare selected ({selected.length})

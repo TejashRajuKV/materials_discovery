@@ -1,9 +1,10 @@
+import CandidateEvidence from './CandidateEvidence.jsx';
 import { Badge } from '../common/Feedback.jsx';
 import { fmt, prettyFormula } from '../../utils/format.js';
 
 const TONE = { pass: 'good', warn: 'warn', fail: 'bad', not_assessed: 'neutral' };
 
-export default function CandidateDetail({ candidate }) {
+export default function CandidateDetail({ candidate, modelVersion }) {
   if (!candidate) return <p className="muted">Select a candidate to see validation and explanation.</p>;
   const { validation, explanation } = candidate;
   return (
@@ -11,6 +12,7 @@ export default function CandidateDetail({ candidate }) {
       <h3>{prettyFormula(candidate.formula)} <small className="muted">({candidate.origin})</small></h3>
       <p>{fmt(candidate.prediction)} eV ± {fmt(candidate.uncertainty)} · score {fmt(candidate.score, 3)}</p>
 
+      <CandidateEvidence candidate={candidate} modelVersion={modelVersion} />
       <h4>Validation layers</h4>
       <ul className="plain">
         {validation?.layers?.map((l) => (

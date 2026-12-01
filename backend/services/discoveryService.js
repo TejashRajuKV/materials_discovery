@@ -8,6 +8,7 @@ const candidateView = (row) => ({
   validation: parseJson(row.validation),
   explanation: parseJson(row.explanation),
   properties: parseJson(row.properties),
+  evidence: parseJson(row.evidence),
 });
 
 /** Create a job and run the ML pipeline in the background. Returns the job immediately. */
@@ -27,8 +28,8 @@ export function startJob(db, ml, spec, options = {}) {
 
 function saveResult(db, id, result) {
   const insert = db.prepare(`INSERT INTO candidates
-    (job_id, formula, origin, rank, pareto_rank, score, prediction, uncertainty, confidence, validation, explanation, properties)
-    VALUES (@job_id, @formula, @origin, @rank, @pareto_rank, @score, @prediction, @uncertainty, @confidence, @validation, @explanation, @properties)`);
+    (job_id, formula, origin, rank, pareto_rank, score, prediction, uncertainty, confidence, validation, explanation, properties, evidence)
+    VALUES (@job_id, @formula, @origin, @rank, @pareto_rank, @score, @prediction, @uncertainty, @confidence, @validation, @explanation, @properties, @evidence)`);
   db.transaction(() => {
     for (const c of [...result.known_matches, ...result.novel_candidates]) {
       insert.run({
@@ -36,6 +37,7 @@ function saveResult(db, id, result) {
         score: c.score, prediction: c.prediction, uncertainty: c.uncertainty, confidence: c.confidence,
         validation: JSON.stringify(c.validation), explanation: c.explanation ? JSON.stringify(c.explanation) : null,
         properties: c.properties ? JSON.stringify(c.properties) : null,
+        evidence: c.evidence ? JSON.stringify(c.evidence) : null,
       });
     }
     db.prepare(`UPDATE discovery_jobs SET status = 'completed', stats = ?, spec = ?, model_version = ?,

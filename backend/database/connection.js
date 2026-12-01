@@ -8,6 +8,9 @@ const schemaPath = path.join(path.dirname(fileURLToPath(import.meta.url)), 'sche
 /** Add columns that databases created before they existed do not have (CREATE TABLE IF NOT EXISTS skips them). */
 function migrate(db) {
   const columns = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!columns('candidates').includes('evidence')) {
+    db.exec('ALTER TABLE candidates ADD COLUMN evidence TEXT');
+  }
   if (!columns('candidates').includes('properties')) {
     db.exec('ALTER TABLE candidates ADD COLUMN properties TEXT');
   }

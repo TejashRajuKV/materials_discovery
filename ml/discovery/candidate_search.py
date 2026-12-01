@@ -26,13 +26,15 @@ def _known_as_predictions(df, known, records):
         candidate = {
             "input": r.formula, "formula": r.formula, "property": TARGET, "unit": TARGET_UNIT,
             "prediction": float(getattr(r, TARGET)), "uncertainty": 0.0, "confidence": "recorded",
+            "evidence": {"source": getattr(r, "source", "Processed dataset"),
+                         "source_id": getattr(r, "jid", None), "stability_id": attrs.get("jid")},
             "origin": "known", "ehull": attrs.get("ehull"),
             "dimensionality": attrs.get("dimensionality"), "crystal_system": attrs.get("crystal_system"),
         }
         properties = {}
         for prop, table in records.items():
             if r.formula in table:
-                properties[prop] = {"value": table[r.formula], "uncertainty": 0.0, "source": "recorded"}
+                properties[prop] = table[r.formula]
         if properties:
             candidate["properties"] = properties
         out.append(candidate)
@@ -44,11 +46,12 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
     props = _requested_properties(spec)
     bundle = load_bundle()
     known_df = pd.read_csv(DATA_PROCESSED / TRAINING_FILE)
-    records = {p: load_property_records(p) for p in props}
 
     pool = []
+    known = load_known_lookup()
     if include_known:
-        pool += _known_as_predictions(known_df, load_known_lookup(), records)
+        records = {p: load_property_records(p, with_source=True) for p in RANGE_PROPERTIES}
+        pool += _known_as_predictions(known_df, known, records)
     n_generated = 0
     if generate:
         novel = generate_by_substitution(known_df["formula"].tolist(), limit=max_generated)
@@ -63,6 +66,7 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
                 p.setdefault("properties", {})[prop] = {
                     "value": q["prediction"], "uncertainty": q["uncertainty"], "source": "predicted",
                     "interval_low": q["interval_low"], "interval_high": q["interval_high"],
+                    "model_version": q.get("model_version"),
                 }
         pool += preds
         n_generated = len(novel)
@@ -73,10 +77,14 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
     # predictions would be unfair, so each origin is ranked on its own.
     result = {}
     for origin, key in (("known", "known_matches"), ("generated", "novel_candidates")):
-        ranked = rank_candidates([c for c in kept if c["origin"] == origin], spec, weights=spec.get("weights"))
+        candidates = [c for c in kept if c["origin"] == origin]
+        ranked = rank_candidates(candidates, spec, weights=spec.get("weights"))
         top = ranked[:top_k]
         for index, c in enumerate(top):
             c["validation"] = validate_candidate(c, evaluate_constraints(c, spec))
+            evidence = c.setdefault("evidence", {})
+            evidence.update({k: c[k] for k in ("model", "model_version", "interval_low", "interval_high",
+                                              "interval_level", "ehull", "objectives") if k in c})
             if index < explain_top:
                 c["explanation"] = explain(c["formula"], bundle)
         result[key] = top
