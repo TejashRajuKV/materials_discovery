@@ -7,10 +7,11 @@ from ml.discovery.candidate_generation import generate_by_substitution
 from ml.discovery.charge_balance import save_cache
 from ml.discovery.known_lookup import load_known_lookup, load_property_records
 from ml.explainability.prediction_explanation import explain
-from ml.optimization.constraints import RANGE_PROPERTIES, normalize_spec
+from ml.optimization.constraints import RANGE_PROPERTIES, evaluate_constraints, normalize_spec
 from ml.optimization.multi_objective import rank_candidates
 from ml.prediction.predict import load_bundle, predict_many
 from ml.training.property_models import predict_property_many
+from ml.validation.candidate_validation import validate_candidate
 
 
 def _requested_properties(spec):
@@ -66,7 +67,7 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
         pool += preds
         n_generated = len(novel)
 
-    kept, stats = filter_candidates(pool, spec)
+    kept, stats = filter_candidates(pool, spec, defer_validation=True)
 
     # Known entries have a recorded value (uncertainty 0); ranking them against model
     # predictions would be unfair, so each origin is ranked on its own.
@@ -74,8 +75,10 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
     for origin, key in (("known", "known_matches"), ("generated", "novel_candidates")):
         ranked = rank_candidates([c for c in kept if c["origin"] == origin], spec, weights=spec.get("weights"))
         top = ranked[:top_k]
-        for c in top[:explain_top]:
-            c["explanation"] = explain(c["formula"], bundle)
+        for index, c in enumerate(top):
+            c["validation"] = validate_candidate(c, evaluate_constraints(c, spec))
+            if index < explain_top:
+                c["explanation"] = explain(c["formula"], bundle)
         result[key] = top
         stats[f"{origin}_kept"] = len(ranked)
         stats[f"{origin}_pareto_front_size"] = sum(1 for c in ranked if c["pareto_rank"] == 0)

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import ConstraintDiagnostics from '../../components/discovery/ConstraintDiagnostics.jsx';
 import TradeoffChart from '../../components/charts/TradeoffChart.jsx';
 import CandidateDetail from '../../components/candidates/CandidateDetail.jsx';
 import CandidateTable from '../../components/candidates/CandidateTable.jsx';
@@ -32,6 +33,7 @@ export default function Candidates() {
         {' '}{s.failed_validation} failed validation. Model {job.model_version}.
       </p>
 
+      <ConstraintDiagnostics stats={s} />
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'novel_candidates'} onClick={() => setTab('novel_candidates')}>
           Novel candidates ({s.generated_kept})

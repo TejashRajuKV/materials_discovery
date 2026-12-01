@@ -5,6 +5,15 @@ from ml.representation.material_representation import InvalidMaterialError, pars
 NOBLE_GASES = {"He", "Ne", "Ar", "Kr", "Xe", "Rn"}
 
 
+def passes_chemical_gate(formula):
+    """Fast check for hard failures. Charge-balance warnings are evaluated separately."""
+    try:
+        elements = parse_formula(formula).elements
+    except InvalidMaterialError:
+        return False
+    return all(e.symbol not in NOBLE_GASES and e.Z <= 83 for e in elements)
+
+
 def validate_composition(formula):
     """Return a layer result: {status: pass|warn|fail, checks: [...]}."""
     checks = []
