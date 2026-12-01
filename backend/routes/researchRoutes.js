@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getCandidate } from '../services/discoveryService.js';
 import { getMaterial } from '../services/materialService.js';
 import { runMl } from '../services/pythonService.js';
 import { HttpError } from '../utils/helpers.js';
@@ -15,6 +16,12 @@ export default function researchRoutes(db, ml) {
   router.get('/materials/:id/polymorphs', async (req, res) => {
     const { formula } = getMaterial(db, identifier(req.params.id));
     res.json(await research(['polymorphs'], { formula }));
+  });
+  router.get('/candidates/:id/prototypes', async (req, res) => {
+    const candidate = getCandidate(db, identifier(req.params.id));
+    if (candidate.origin !== 'generated') throw new HttpError(400, 'Select a generated candidate');
+    const templates = candidate.evidence?.templates ?? [];
+    res.json(await research(['prototypes'], { formula: candidate.formula, templates }));
   });
   return router;
 }

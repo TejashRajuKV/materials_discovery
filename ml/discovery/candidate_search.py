@@ -55,7 +55,8 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
     n_generated = 0
     stability_estimated = 0
     if generate:
-        novel = generate_by_substitution(known_df["formula"].tolist(), limit=max_generated)
+        parents = generate_by_substitution(known_df["formula"].tolist(), limit=max_generated, with_parents=True)
+        novel = list(parents)
         preds = predict_many(novel, bundle)
         for p in preds:
             p["origin"] = "generated"
@@ -106,6 +107,9 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
                 if index < explain_top:
                     c["explanation"] = explanation
                 if origin == "generated":
+                    sources = [parents[c["input"]], *(m["formula"] for m in explanation["similar_known_materials"])]
+                    evidence["templates"] = list(dict.fromkeys(
+                        known[f]["jid"] for f in sources if f in known and known[f].get("jid")))
                     evidence["chemistry"] = {k: explanation[k] for k in
                         ("similar_known_materials", "mean_neighbor_distance", "unfamiliar_chemistry",
                          "distant_from_training", "distance_reference")}

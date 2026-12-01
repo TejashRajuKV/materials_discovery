@@ -30,14 +30,14 @@ def _partners():
     return partners
 
 
-def generate_by_substitution(known_formulas, limit=2000, seed=RANDOM_SEED, charge_balanced=True):
+def generate_by_substitution(known_formulas, limit=2000, seed=RANDOM_SEED, charge_balanced=True, with_parents=False):
     """Return novel reduced formulas (not in known_formulas), at most `limit`. With charge_balanced,
     anion-containing compositions that cannot balance their charges are dropped."""
     from ml.discovery.charge_balance import is_charge_balanceable, save_cache
     rng = random.Random(seed)
     known = set(known_formulas)
     partners = _partners()
-    out = set()
+    out = {}
     pool = list(known_formulas)
     rng.shuffle(pool)
     for formula in pool:
@@ -52,10 +52,10 @@ def generate_by_substitution(known_formulas, limit=2000, seed=RANDOM_SEED, charg
                     continue
                 if charge_balanced and not is_charge_balanceable(candidate):
                     continue
-                out.add(candidate)
+                out[candidate] = formula
         if len(out) >= limit:
             break
     save_cache()
     result = sorted(out)
     rng.shuffle(result)
-    return result[:limit]
+    return {f: out[f] for f in result[:limit]} if with_parents else result[:limit]

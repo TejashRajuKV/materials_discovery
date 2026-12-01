@@ -1,3 +1,4 @@
+import CrystalEntries from '../materials/CrystalEntries.jsx';
 import CandidateEvidence from './CandidateEvidence.jsx';
 import { Badge } from '../common/Feedback.jsx';
 import { fmt, prettyFormula } from '../../utils/format.js';
@@ -13,6 +14,7 @@ export default function CandidateDetail({ candidate, modelVersion }) {
       <p>{fmt(candidate.prediction)} eV ± {fmt(candidate.uncertainty)} · score {fmt(candidate.score, 3)}</p>
 
       <CandidateEvidence candidate={candidate} modelVersion={modelVersion} />
+      {candidate.origin === 'generated' && <CrystalEntries candidateId={candidate.id} />}
       <h4>Validation layers</h4>
       <ul className="plain">
         {validation?.layers?.map((l) => (

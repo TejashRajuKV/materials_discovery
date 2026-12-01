@@ -86,6 +86,7 @@ def main(argv=None):
     sub.add_parser("export")
     sub.add_parser("train-stability")
     sub.add_parser("polymorphs")
+    sub.add_parser("prototypes")
     p = sub.add_parser("predict")
     p.add_argument("--formulas", nargs="*", default=[])
     p.add_argument("--property", default="band_gap", choices=["band_gap", "formation_energy", "bulk_modulus"])
@@ -123,11 +124,11 @@ def main(argv=None):
         elif args.command == "train-stability":
             from ml.discovery.stability_model import train_stability
             result = train_stability()
-        elif args.command == "polymorphs":
-            from ml.discovery.crystal_candidates import polymorphs
+        elif args.command in ("prototypes", "polymorphs"):
+            from ml.discovery.crystal_candidates import polymorphs, prototypes
             payload = _read_stdin()
             formula = payload["formula"]
-            result = polymorphs(formula)
+            result = prototypes(formula, payload["templates"]) if args.command == "prototypes" else polymorphs(formula)
         elif args.command == "predict":
             payload = _read_stdin() if args.stdin else {}
             formulas = payload.get("formulas", []) if args.stdin else args.formulas
