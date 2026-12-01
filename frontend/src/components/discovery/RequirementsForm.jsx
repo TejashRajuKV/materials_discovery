@@ -9,6 +9,14 @@ const initial = {
   wGap: '', wUnc: '',
 };
 
+const presets = {
+  wide: { label: 'Wide-band-gap semiconductor', min: '3', max: '5', target: '4',
+    followUp: 'Check carrier mobility and whether the band gap is direct or indirect.' },
+  insulator: { label: 'Stiff electrical insulator', min: '5', max: '8', target: '6',
+    bmMin: '100',
+    followUp: 'Check dielectric breakdown and the mechanical properties required for your use case.' },
+};
+
 /** The discovery spec the backend expects, built from the form fields. */
 export const buildSpec = (f) => ({
   band_gap: { min: f.min, max: f.max, target: f.target },
@@ -28,6 +36,7 @@ export const buildSpec = (f) => ({
 export default function RequirementsForm({ onSubmit, onSave, busy }) {
   const [f, setF] = useState(initial);
   const [saveName, setSaveName] = useState('');
+  const [preset, setPreset] = useState('');
   const set = (key) => (e) => setF((s) => ({ ...s, [key]: e.target.value }));
 
   const submit = (e) => {
@@ -37,13 +46,24 @@ export default function RequirementsForm({ onSubmit, onSave, busy }) {
 
   const num = (label, key, hint, step = '0.1') => (
     <label>{label}
-      <input type="number" step={step} min="0" value={f[key]} onChange={set(key)} />
+      <input type="number" step={step} min={key.startsWith('fe') ? undefined : '0'} value={f[key]} onChange={set(key)} />
       {hint && <small className="muted">{hint}</small>}
     </label>
   );
 
   return (
     <form onSubmit={submit} className="form">
+      <label>Application preset
+        <select value={preset} onChange={(event) => {
+          const value = event.target.value;
+          setPreset(value);
+          if (value) setF({ ...initial, maxUncertainty: '', ...presets[value] });
+        }}>
+          <option value="">Custom requirements</option>
+          {Object.entries(presets).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
+        </select>
+      </label>
+      {preset && <small className="muted">Editable screening ranges. {presets[preset].followUp}</small>}
       <fieldset>
         <legend>Band gap requirement (eV)</legend>
         <div className="row">
