@@ -17,6 +17,7 @@ const fakeMl = {
     const cand = (formula, origin, rank) => ({
       formula, origin, rank, pareto_rank: 0, score: 0.9, prediction: 2, uncertainty: origin === 'known' ? 0 : 0.2,
       confidence: origin === 'known' ? 'recorded' : 'high',
+      evidence: origin === 'generated' ? { templates: ['JVASP-42'] } : undefined,
       validation: { overall: 'pass', layers: [] }, explanation: rank === 1 ? { top_features: [] } : undefined,
     });
     return {
@@ -25,6 +26,7 @@ const fakeMl = {
       novel_candidates: [cand('ZnSe', 'generated', 1), cand('CdS', 'generated', 2)],
     };
   },
+  research: async ([command], payload) => ({ command, payload }),
   explain: async (formula) => ({ formula, top_features: [] }),
 };
 
@@ -178,3 +180,26 @@ describe('saved searches', () => {
   });
 });
 
+
+describe('discovery research', () => {
+  it('keeps candidate evidence and records a prototype validation result once', async () => {
+    const started = await post('/api/discovery', { spec: { band_gap: { target: 2 }, rank_property: 'bulk_modulus' } });
+    const job = await waitForJob(started.body.id);
+    const candidate = job.novel_candidates[0];
+    assert.deepEqual(candidate.evidence.templates, ['JVASP-42']);
+    const prototype = await json(`/api/candidates/${candidate.id}/prototypes`);
+    assert.deepEqual(prototype.body.payload.templates, ['JVASP-42']);
+    const item = { candidate_id: candidate.id, prototype: 'JVASP-42' };
+    assert.equal((await post('/api/validation-queue', item)).status, 201);
+    assert.equal((await post('/api/validation-queue', item)).status, 201);
+    const queued = (await json('/api/validation-queue')).body.filter((row) => row.candidate_id === candidate.id);
+    assert.equal(queued.length, 1);
+    const result = { method: 'DFT', band_gap: 2.4, ehull: null, reference: 'calculation run 1' };
+    assert.equal((await json(`/api/validation-queue/${queued[0].id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(result),
+    })).status, 200);
+    const updated = (await json('/api/validation-queue')).body.find((row) => row.id === queued[0].id);
+    assert.equal(updated.band_gap, 2.4);
+    assert.equal(updated.prediction, 2);
+  });
+});

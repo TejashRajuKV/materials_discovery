@@ -8,6 +8,7 @@ const links = [
   ['/discovery', 'Discovery'],
   ['/models', 'Models'],
   ['/experiments', 'Experiments'],
+  ['/validation', 'Validation queue'],
   ['/data', 'Data quality'],
 ];
 

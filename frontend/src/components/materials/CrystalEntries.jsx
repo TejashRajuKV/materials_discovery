@@ -4,7 +4,7 @@ import { api } from '../../services/api.js';
 import { fmt } from '../../utils/format.js';
 import { CrystalCell } from './StructureViewer.jsx';
 
-export default function CrystalEntries({ materialId, candidateId }) {
+export default function CrystalEntries({ materialId, candidateId, onQueue }) {
   const prototype = candidateId != null;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -46,6 +46,7 @@ export default function CrystalEntries({ materialId, candidateId }) {
           {entry?.cif && (
             <p>
               <a download={`${entry.structure.formula}-${entry.template}.cif`} href={`data:chemical/x-cif;charset=utf-8,${encodeURIComponent(entry.cif)}`}>Download CIF</a>
+              {' · '}<button type="button" onClick={() => onQueue(entry.template)}>Queue this prototype</button>
             </p>
           )}
         </>

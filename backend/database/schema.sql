@@ -92,3 +92,14 @@ CREATE TABLE IF NOT EXISTS candidates (
   properties   TEXT                 -- JSON: {property: {value, uncertainty, source, interval}}
 );
 CREATE INDEX IF NOT EXISTS idx_candidates_job ON candidates (job_id, origin, rank);
+
+CREATE TABLE IF NOT EXISTS validation_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  candidate_id INTEGER NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
+  prototype TEXT NOT NULL DEFAULT '',
+  method TEXT CHECK (method IN ('DFT', 'Experiment')),
+  band_gap REAL,
+  ehull REAL,
+  reference TEXT,
+  UNIQUE (candidate_id, prototype)
+);
