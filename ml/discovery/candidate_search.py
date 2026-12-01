@@ -15,7 +15,7 @@ from ml.validation.candidate_validation import validate_candidate
 
 
 def _requested_properties(spec):
-    return [p for p in RANGE_PROPERTIES if spec.get(p)]
+    return [p for p in RANGE_PROPERTIES if spec.get(p) or spec.get("rank_property") == p]
 
 
 def _known_as_predictions(df, known, records):
@@ -78,12 +78,18 @@ def run_discovery(spec, generate=True, include_known=True, max_generated=1500, t
     result = {}
     for origin, key in (("known", "known_matches"), ("generated", "novel_candidates")):
         candidates = [c for c in kept if c["origin"] == origin]
+        baseline_ranks = {}
+        if spec.get("rank_property"):
+            specs = {**spec, "rank_property": None}
+            baseline_ranks = {c["formula"]: c["rank"] for c in rank_candidates([dict(c) for c in candidates], specs)}
         ranked = rank_candidates(candidates, spec, weights=spec.get("weights"))
         top = ranked[:top_k]
         distance_reference = neighbor_distance_reference(bundle) if origin == "generated" and top else None
         for index, c in enumerate(top):
             c["validation"] = validate_candidate(c, evaluate_constraints(c, spec))
             evidence = c.setdefault("evidence", {})
+            if baseline_ranks:
+                evidence["two_objective_rank"] = baseline_ranks[c["formula"]]
             evidence.update({k: c[k] for k in ("model", "model_version", "interval_low", "interval_high",
                                               "interval_level", "ehull", "objectives") if k in c})
             if index < explain_top or origin == "generated":

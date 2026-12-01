@@ -60,9 +60,14 @@ export function validateDiscoveryBody(req, res, next) {
     return next(new HttpError(400, `crystal_system must be one of: ${CRYSTAL_SYSTEMS.join(', ')}`));
   }
   const hasStructureRule = listOf(spec.dimensionality).length > 0 || listOf(spec.crystal_system).length > 0;
+  const objective = spec.rank_property;
+  if (objective && !['formation_energy', 'bulk_modulus'].includes(objective)) {
+    return next(new HttpError(400, 'rank_property must be formation_energy or bulk_modulus'));
+  }
   if (spec.weights !== undefined && spec.weights !== null) {
     const weights = spec.weights;
     if (typeof weights !== 'object' || Array.isArray(weights)
+      || Object.keys(weights).some((key) => !['gap_distance', 'uncertainty', objective].includes(key))
       || Object.values(weights).some((v) => !Number.isFinite(Number(v)) || Number(v) < 0)
       || Object.values(weights).reduce((sum, v) => sum + Number(v), 0) <= 0) {
       return next(new HttpError(400, 'weights must be an object of non-negative numbers, not all zero'));

@@ -6,14 +6,14 @@ const initial = {
   min: '1.0', max: '3.0', target: '2.0', maxUncertainty: '0.5', maxEhull: '', include: '', exclude: '', maxElements: '3',
   dimensionality: '', crystalSystem: '',
   feMin: '', feMax: '', bmMin: '', bmMax: '',
-  wGap: '', wUnc: '',
+  wGap: '', wUnc: '', rankProperty: '',
 };
 
 const presets = {
   wide: { label: 'Wide-band-gap semiconductor', min: '3', max: '5', target: '4',
     followUp: 'Check carrier mobility and whether the band gap is direct or indirect.' },
   insulator: { label: 'Stiff electrical insulator', min: '5', max: '8', target: '6',
-    bmMin: '100',
+    bmMin: '100', rankProperty: 'bulk_modulus',
     followUp: 'Check dielectric breakdown and the mechanical properties required for your use case.' },
 };
 
@@ -29,6 +29,7 @@ export const buildSpec = (f) => ({
   crystal_system: parseList(f.crystalSystem),
   formation_energy: { min: f.feMin, max: f.feMax },
   bulk_modulus: { min: f.bmMin, max: f.bmMax },
+  rank_property: f.rankProperty || undefined,
   // Blank means the default ranking weights; otherwise the two weights are normalised by the engine.
   weights: f.wGap === '' && f.wUnc === '' ? undefined : { gap_distance: f.wGap || 0, uncertainty: f.wUnc || 0 },
 });
@@ -118,7 +119,14 @@ export default function RequirementsForm({ onSubmit, onSave, busy }) {
         </div>
       </fieldset>
       <fieldset>
-        <legend>Ranking weights (optional)</legend>
+        <legend>Ranking objectives</legend>
+        <label>Third Pareto objective
+          <select value={f.rankProperty} onChange={set('rankProperty')}>
+            <option value="">Band gap and uncertainty only</option>
+            <option value="bulk_modulus">Prefer higher bulk modulus</option>
+            <option value="formation_energy">Prefer lower formation energy</option>
+          </select>
+        </label>
         <div className="row">
           {num('Weight: distance to target', 'wGap', 'how much closeness to the target matters', 'any')}
           {num('Weight: prediction uncertainty', 'wUnc', 'how much model certainty matters', 'any')}

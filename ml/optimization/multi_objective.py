@@ -13,15 +13,30 @@ def rank_candidates(candidates, spec, weights=None):
     if not candidates:
         return []
     weights = weights or {"gap_distance": 0.7, "uncertainty": 0.3}
+    prop = spec.get("rank_property")
+    keys = (*OBJECTIVE_NAMES, prop) if prop else OBJECTIVE_NAMES
+    if prop and not weights.get(prop):
+        weights = {**{key: weights[key] * 0.75 for key in OBJECTIVE_NAMES}, prop: 0.25}
     for c in candidates:
         c["objectives"] = compute_objectives(c, spec)
-    F = np.array([[c["objectives"][k] for k in OBJECTIVE_NAMES] for c in candidates])
-    ranks = non_dominated_ranks(F)
+        if prop:
+            entry = (c.get("properties") or {}).get(prop)
+            c["objectives"][prop] = None if entry is None else entry["value"]
+    columns = []
+    for key in keys:
+        direction = -1 if key == "bulk_modulus" else 1
+        values = [c["objectives"][key] for c in candidates]
+        worst = max((v * direction for v in values if v is not None), default=0) + 1
+        columns.append([worst if v is None else v * direction for v in values])
+    F = np.array(columns).T
+    # Identical objective vectors always occupy the same front.
+    unique, inverse = np.unique(F, axis=0, return_inverse=True)
+    ranks = np.asarray(non_dominated_ranks(unique))[inverse]
     span = np.where(F.max(axis=0) - F.min(axis=0) > 0, F.max(axis=0) - F.min(axis=0), 1.0)
     norm = (F - F.min(axis=0)) / span
     for c, r, row in zip(candidates, ranks, norm):
         c["pareto_rank"] = int(r)
-        c["score"] = round(float(1 - sum(weights[k] * v for k, v in zip(OBJECTIVE_NAMES, row))), 4)
+        c["score"] = round(float(1 - sum(weights[k] * v for k, v in zip(keys, row))), 4)
     candidates.sort(key=lambda c: (c["pareto_rank"], -c["score"]))
     for i, c in enumerate(candidates, start=1):
         c["rank"] = i

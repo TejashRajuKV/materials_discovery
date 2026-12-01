@@ -34,6 +34,7 @@ export default function CandidateEvidence({ candidate, modelVersion }) {
         <dt>Why it ranked here</dt>
         <dd>Rank {candidate.rank} · Pareto front {candidate.pareto_rank}
           {evidence.objectives && ` · ${fmt(evidence.objectives.gap_distance)} eV from the target · ${fmt(candidate.uncertainty)} eV model spread`}
+          {evidence.two_objective_rank != null && ` · rank ${evidence.two_objective_rank} with gap and uncertainty alone (default weights)`}
         </dd>
       </dl>
       {chemistry && <>
